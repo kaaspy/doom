@@ -1,5 +1,5 @@
 (setq doom-theme 'doom-peacock
-      doom-font (font-spec :family "JetBrains Mono" :size 15))
+      doom-font (font-spec :family "JetBrains Mono" :size 20))
 
 
 
@@ -34,3 +34,20 @@
 
 ;; Make the linter detect forge libs
 (setq solidity-flycheck-use-project t)
+
+;; Local model, will be discarded since deepseek is cheap af
+;; (after! gptel
+;;   (setq gptel-model "phi4-mini")
+;;   (setq gptel-backend (gptel-make-ollama "Ollama"
+;;                                          :host "localhost:11434"
+;;                                          :stream t
+;;                                          :models '(phi4-mini)))
+
+(setq gptel-model   'deepseek-v4-flash
+      gptel-backend (gptel-make-deepseek "DeepSeek"
+                      :stream t
+                      :request-params '(:thinking (:type "disabled"))
+                      :key (lambda () (getenv "DEEPSEEK_API_KEY"))))
+(setq gptel-system-prompt (with-temp-buffer
+        (insert-file-contents (expand-file-name "caveman_prompt" doom-private-dir))
+        (buffer-string)))

@@ -1,0 +1,260 @@
+#+title: Shortcuts
+#+startup: overview
+
+Open me fast: SPC o s
+
+* Config files
+[[elisp:(find-file "~/.config/doom/config.org")][config.org]]  (source of truth, edit this)
+[[elisp:(find-file "~/.config/doom/init.el")][init.el]]  (module list)
+[[elisp:(find-file "~/.config/doom/packages.el")][packages.el]]
+[[elisp:(find-file "~/.config/doom/shortcuts.org")][shortcuts.org]]  (this file)
+[[elisp:(find-file "~/.config/doom/caveman_prompt")][caveman_prompt]]  (gptel system prompt)
+
+After editing config.org: tangle with =C-c C-v C-t=, then =SPC h r r= to reload, or =doom sync= from a shell if modules changed.
+
+* Doom CLI
+| Command             | Does                                    |
+|---------------------+------------------------------------------|
+| =doom sync=         | apply init.el module changes            |
+| =doom upgrade=      | update Doom + all packages               |
+| =doom doctor=       | diagnose config problems                |
+| =doom info=         | dump env info for bug reports           |
+
+* Debugging (dape)
+| Key         | Does                          |
+|-------------+-------------------------------|
+| =SPC d d=   | start/select debug config     |
+| =SPC d b=   | toggle breakpoint             |
+| =SPC d c=   | continue                      |
+| =SPC d n=   | next (step over)              |
+| =SPC d i=   | step in                       |
+| =SPC d o=   | step out                      |
+| =SPC d q=   | quit/kill session             |
+
+Check bindings with =SPC h k= then the key, dape's prefix may differ — confirm in your build.
+
+* LSP / code (eglot, cc +tree-sitter)
+| Key        | Does                     |
+|------------+--------------------------|
+| =SPC c d=  | jump to definition       |
+| =SPC c D=  | jump to references       |
+| =SPC c r=  | rename symbol            |
+| =SPC c a=  | code action               |
+| =SPC c f=  | format buffer/region      |
+
+* Git (magit)
+| Key        | Does            |
+|------------+-----------------|
+| =SPC g g=  | magit status    |
+| =SPC g b=  | magit blame     |
+| =SPC g f=  | find file in repo history |
+| =SPC g B=  | magit branch checkout/create |
+| =SPC g L=  | magit log (current buffer/file) |
+
+** Common workflow (from =magit-status=, =SPC g g=)
+1. =g= — refresh status
+2. =s= on a file/hunk under "Unstaged" — stage it (=S= stages all unstaged)
+3. =u= on a staged file/hunk — unstage it
+4. =TAB= on a file — expand/collapse the diff to review before staging
+5. =c c= — open commit message buffer, write message, =C-c C-c= to confirm
+6. =P p= — push to upstream (asks to set one if missing)
+7. =F p= — pull/fetch from upstream
+
+Other useful ones mid-workflow:
+| Key   | Does                                    |
+|-------+-----------------------------------------|
+| =k=   | discard change at point (careful, destructive) |
+| =z z= | stash everything                       |
+| =z p= | pop last stash                         |
+| =b b= | switch branch                          |
+| =b c= | create and checkout new branch         |
+| =l l= | show log for current branch            |
+| =q=   | close magit buffer / go back a level   |
+
+* Projects / files
+| Key        | Does                        |
+|------------+-----------------------------|
+| =SPC p p=  | switch project              |
+| =SPC p f=  | find file in project        |
+| =SPC f f=  | find file                   |
+| =SPC f r=  | recent files                |
+| =SPC SPC=  | find file in project (alt)  |
+
+* Workspaces
+| Key        | Does                  |
+|------------+-----------------------|
+| =SPC TAB n=| new workspace         |
+| =SPC TAB d=| delete workspace      |
+| =[[ / ]]=  | prev/next workspace   |
+
+* Dired
+| Key        | Does                            |
+|------------+---------------------------------|
+| =SPC e=    | wdired mode (your custom bind)  |
+
+* Terminal (vterm)
+Popup terminal is bumped to 40% of the frame (was 25%, felt cramped).
+Shell-side integration is wired into =~/.bashrc= (gated on =$INSIDE_EMACS=,
+inert outside vterm) — gives you working-directory tracking, a proper
+=clear=, and =vterm_cmd=.
+
+** Opening terminals
+| Key        | Does                                                  |
+|------------+--------------------------------------------------------|
+| =SPC o t=  | toggle project-scoped popup terminal (one per workspace) |
+| =SPC o T=  | open vterm in the *current window*, at project root   |
+| =SPC o v=  | prompt for a name, open/switch to a *persistent, non-popup* named terminal (new: =+my/vterm-named=) |
+
+Use =SPC o v= when you want several terminals alive at once (e.g. "server",
+"logs", "build") — each name gets its own buffer at =*term:NAME*=, switch
+between them with =SPC b b= or =SPC ,= like any other buffer. =SPC o t=/=SPC o T=
+stay single-instance-per-workspace, good for quick one-off commands.
+
+** Popup management (any popup, not just vterm)
+| Key    | Does                                              |
+|--------+----------------------------------------------------|
+| =C-`=  | toggle the last-used popup                        |
+| =C-~=  | *raise* the popup into a real, regular window     |
+| =C-x p=| cycle to the other popup                          |
+| =SPC ~=| toggle last popup (leader equivalent of =C-`=)    |
+
+If a popup terminal feels too small even at 40%, =C-~= promotes it to a
+normal window you can resize/split like anything else.
+
+** Copy / paste (the confusing part)
+vterm has two modes: *insert state* (default, keys go straight to the shell
+as raw input) and *normal/visual state* (evil navigation over the terminal
+text). Selecting text with the mouse or evil visual-state motions mostly
+works for copying, but for reliable keyboard-driven selection use copy-mode:
+
+1. =C-c C-t= — enter =vterm-copy-mode= (freezes the buffer into plain,
+   fully-Emacs-navigable text — search, visual selection, everything works
+   normally here)
+2. move / select as usual (evil visual state, =v=, =V=, motions, =C-c C-SPC=...)
+3. =RET= — copies the selection (or current line if no selection) to the
+   kill ring *and* exits copy-mode
+4. =C-c C-t= again — bail out of copy-mode without copying
+
+To paste back into the shell, from *normal state* (not insert):
+| Key | Does                                             |
+|-----+---------------------------------------------------|
+| =p= | paste kill-ring/clipboard text after cursor, as if typed |
+| =P= | =vterm-yank= — paste at point                      |
+
+Note: =C-y= is intentionally passed through to the shell in *insert* state
+(so shells that bind their own =C-y= still work) — it does NOT yank from
+Emacs while typing. Drop to normal state (=ESC=) and use =p=/=P= instead.
+
+** Misc
+| Key   | Does                                     |
+|-------+-------------------------------------------|
+| =C-q= | send the next key literally to the shell (escape evil/Emacs bindings) |
+| =0=   | (normal state) beginning of shell line, like shell =C-a= |
+| =dd=  | (normal state) clear the current shell line, like shell =C-e C-u= |
+
+* Direnv / docker / editorconfig
+Loading a project with an =.envrc= auto-applies it (envrc-mode); check mode line for status.
+=dockerfile-mode= and =docker-compose-mode= activate on the matching filenames automatically.
+=editorconfig= applies =.editorconfig= silently on file open, no keybind needed.
+
+* LLM (gptel, DeepSeek backend)
+| Key         | Does                    |
+|-------------+-------------------------|
+| =SPC o G=   | open/switch gptel buffer (check your build) |
+| in gptel buf =C-c RET= | send prompt |
+
+Reminder: system prompt is caveman mode (=caveman_prompt=), terse on purpose.
+
+** MCP tools (agentic gptel)
+Installed: [[https://github.com/lizqwerscott/mcp.el][mcp.el]] (=packages.el=) + =(require 'gptel-integrations)=
+(=config.org=, LLM section). This lets gptel call out to Model Context
+Protocol servers for tools (filesystem, git, web fetch, etc.) instead of
+just chatting.
+
+** Configured servers
+=mcp-hub-servers= (in =config.org=) currently has:
+
+| Server       | Runs via                              | Scope / notes |
+|--------------+----------------------------------------+----------------|
+| =filesystem= | npx =@modelcontextprotocol/server-filesystem= | Scoped to =/home/kaasp= (your $HOME) — the model can read/write *anything* here, including =.config=, =.claude=, shell history. Your explicit choice, not the recommended default. |
+| =git=        | uvx =mcp-server-git=                    | Structured git ops (status/diff/log/commit) against a repo path the model supplies per call. Not sandboxed to one repo. |
+| =fetch=      | uvx =mcp-server-fetch=                  | Pulls a URL's content into context. Read-only, network egress. |
+| =shell=      | npx =mcp-server-commands=               | Genuinely *unrestricted* shell command execution — no allowlist. Highest-risk server here. |
+| =memory=     | npx =@modelcontextprotocol/server-memory= | Persistent notes store, file at =mcp-memory.json= in =doom-private-dir=. |
+| =github=     | npx =@modelcontextprotocol/server-github= | *Not yet active* — only registers if =GITHUB_PERSONAL_ACCESS_TOKEN= is set in the daemon's environment at Emacs startup. See below. |
+
+** Confirmation policy
+Set to full-auto by request, with one exception. =gptel-confirm-tool-calls= is
+=auto= (only confirms when a tool sets its own =:confirm= slot), and an advice
+on =gptel-make-tool= (in =config.org=) sets that slot to non-nil *only* for the
+=mcp-shell= category. Verified live against the running servers:
+
+- =filesystem= (writes/deletes/moves across =$HOME=), =git= (including commit/
+  reset/checkout), and =memory= (including deletes) all run with *zero*
+  confirmation now.
+- =shell= (=run_process=, unrestricted command execution) is the only tool
+  that still prompts — it has no read-only counterpart and the widest
+  possible blast radius, so it's the one guard left in place.
+- =github= not yet active (no token stored).
+
+This was a deliberate loosening from an earlier "confirm all destructive
+calls" policy — full awareness that filesystem/git/memory tool calls can
+now run unattended with no review. To tighten it again: replace the
+=(equal category "mcp-shell")= condition in the advice with a whitelist of
+read-only tool names per category (mutating ones — write_file/edit_file/
+create_directory/move_file for filesystem; git_commit/git_add/git_reset/
+git_create_branch/git_checkout for git; create_*/add_*/delete_* for
+memory — should default to confirming, everything else exempt). Note:
+this config directory is a git repo (=~/.config/doom=) but nothing from
+this session has been committed yet, so there's no commit to revert to —
+worth an explicit commit if you want a checkpoint before experimenting
+further.
+
+** Secrets: system keyring, not env vars
+Both the DeepSeek key and the GitHub token are looked up from the system
+keyring (gnome-keyring, already running) via =secret-tool=, using the
+=+my/secret-tool-lookup= helper in =config.org=. This sidesteps the systemd
+user-service environment problem entirely (=~/.bashrc= exports never reach
+a =systemctl --user= service; D-Bus, which secret-tool uses, is available
+to it regardless).
+
+Store a secret (prompts on stdin, nothing is echoed or logged):
+#+BEGIN_SRC sh
+secret-tool store --label="DeepSeek API key" service deepseek key api
+secret-tool store --label="GitHub PAT" service github key api
+#+END_SRC
+
+Check what's stored, or delete one:
+#+BEGIN_SRC sh
+secret-tool lookup service deepseek key api   # prints it back, for verification
+secret-tool clear service deepseek key api    # removes it
+#+END_SRC
+
+For GitHub specifically: get a token via =gh auth login= then =gh auth token=,
+or a fine-scoped PAT at github.com/settings/tokens, then store it as above.
+The =github= MCP server only registers in =mcp-hub-servers= once that lookup
+returns non-nil at Emacs startup — restart the daemon after storing it.
+
+** Using the tools
+| Key         | Does                                                        |
+|-------------+---------------------------------------------------------------|
+| =C-c g=     | *quick global chord* — opens =gptel-menu=, works in any buffer/mode/evil state. One-stop control panel: model, backend, active tools, and MCP connect/disconnect via its own =M+=/=M-= keys inside the menu. |
+| =SPC o l c= | connect MCP tools (=gptel-mcp-connect=) — starts configured servers, registers their tools |
+| =SPC o l C= | disconnect MCP tools (=gptel-mcp-disconnect=) — also shuts the server processes down |
+| =SPC o l t= | open the tool picker (=gptel-tools=) — see/toggle which tools are active for a session |
+| =SPC o l l= | open gptel chat (existing Doom default)                    |
+| =SPC o l m= | open gptel-menu via leader (same as =C-c g=, if you prefer leader) |
+
+Typical flow: =SPC o l c= once per session to connect → =C-c g= or =SPC o l t=
+anytime to check/adjust which tools are active → chat normally. When the
+model wants to call a tool, you'll get a confirmation prompt showing the
+tool name and arguments for anything not on the read-only whitelist above —
+read it before approving, especially =shell= and =filesystem= writes.
+
+* Org
+| Key          | Does                |
+|--------------+---------------------|
+| =SPC RET=    | open link at point  |
+| =C-c C-v C-t=| tangle file         |
+| =SPC m a=    | org attach          |
+| =SPC m ,=    | org insert struct    |

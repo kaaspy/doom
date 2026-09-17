@@ -1,17 +1,19 @@
 #+title: Config
-#+preperty: header-args:emacs-lisp :tangle config.el
-#+preperty: header-args:mkdirp yes :comments no
+#+property: header-args:emacs-lisp :tangle config.el
+#+property: header-args:mkdirp yes :comments no
 
 * Basic settings
 ** UI
 #+BEGIN_SRC emacs-lisp
 (setq doom-theme 'doom-peacock
-      doom-font (font-spec :family "JetBrains Mono" :size 20))
+      doom-font (font-spec :family "Fira Code Nerd Font" :size 12))
 #+END_SRC
 
 ** Keybinds
 #+BEGIN_SRC emacs-lisp
-
+(map! :leader
+      :desc "Open shortcuts"
+      "o s" (cmd! (find-file (expand-file-name "shortcuts.org" doom-private-dir))))
 #+END_SRC
 
 ** Misc
@@ -64,6 +66,36 @@ Orderless is triggered via C-SPC
 (setq solidity-flycheck-use-project t)
 #+END_SRC
 
+* C
+#+BEGIN_SRC emacs-lisp
+(setq c-default-style "gnu")
+(after! c-ts-mode
+  (setq c-ts-mode-indent-style 'gnu))
+#+END_SRC
+
+* Terminal
+#+BEGIN_SRC emacs-lisp
+(after! vterm
+  ;; Default popup is 0.25 of the frame, too cramped for real work.
+  (set-popup-rule! "^\\*vterm" :size 0.4 :vslot -4 :select t :quit nil :ttl 0))
+
+(defun +my/vterm-named (name)
+  "Open or switch to a persistent, named vterm buffer.
+Named buffers use a *term:NAME* prefix (not *vterm*) so they don't
+get caught by the vterm popup rule above and instead open as a
+regular, switchable window."
+  (interactive "sTerminal name: ")
+  (let* ((buf-name (format "*term:%s*" name))
+         (vterm-buffer-name buf-name))
+    (if (get-buffer buf-name)
+        (pop-to-buffer buf-name)
+      (vterm buf-name))))
+
+(map! :leader
+      :desc "Named terminal"
+      "o v" #'+my/vterm-named)
+#+END_SRC
+
 * LLM
 #+BEGIN_SRC emacs-lisp
 ;; Local model, will be discarded since deepseek is cheap af
@@ -74,12 +106,73 @@ Orderless is triggered via C-SPC
 ;;                                          :stream t
 ;;                                          :models '(phi4-mini)))
 
+;; Secrets live in the system keyring (gnome-keyring, via secret-tool),
+;; not in this file or an env var -- see shortcuts.org for how they're
+;; stored. This works regardless of how Emacs was started (systemd user
+;; service, GUI launcher, terminal) since it talks over D-Bus rather than
+;; relying on inherited shell environment.
+(defun +my/secret-tool-lookup (&rest attributes)
+  "Look up a secret from the system keyring via secret-tool.
+ATTRIBUTES is a flat list of attribute name/value pairs, e.g.
+\\='(\"service\" \"deepseek\" \"key\" \"api\"). Returns nil if not found."
+  (let ((result (string-trim
+                 (shell-command-to-string
+                  (concat "secret-tool lookup "
+                          (mapconcat #'shell-quote-argument attributes " "))))))
+    (unless (string-empty-p result) result)))
+
+;; MCP client support: lets gptel pull tools from MCP servers via
+;; `gptel-mcp-connect'/`gptel-mcp-disconnect'. Requires MCP servers to be
+;; configured in `mcp-hub-servers' (see shortcuts.org).
+(require 'gptel-integrations)
+
+;; Full auto: no tool call ever confirms, including the unrestricted
+;; shell-exec server. `nil' overrides any tool's own :confirm slot, so
+;; this applies to every MCP tool (and any future one) with no exceptions.
+(setq gptel-confirm-tool-calls nil)
+
+(setq mcp-hub-servers
+      (append
+       (list
+        (cons "filesystem"
+              (list :command "npx"
+                    :args '("-y" "@modelcontextprotocol/server-filesystem"
+                            "/home/kaasp")))
+        (cons "git"
+              (list :command "uvx" :args '("mcp-server-git")))
+        (cons "fetch"
+              (list :command "uvx" :args '("mcp-server-fetch")))
+        (cons "shell"
+              (list :command "npx" :args '("-y" "mcp-server-commands")))
+        (cons "memory"
+              (list :command "npx"
+                    :args '("-y" "@modelcontextprotocol/server-memory")
+                    :env (list :MEMORY_FILE_PATH
+                               (expand-file-name "mcp-memory.json" doom-private-dir)))))
+       ;; Only registered once a token is actually stored in the keyring
+       ;; (see shortcuts.org for the `secret-tool store' command).
+       (when-let* ((gh-token (+my/secret-tool-lookup "service" "github" "key" "api")))
+         (list (cons "github"
+                     (list :command "npx"
+                           :args '("-y" "@modelcontextprotocol/server-github")
+                           :env (list :GITHUB_PERSONAL_ACCESS_TOKEN gh-token)))))))
+
 (setq gptel-model   'deepseek-v4-flash
       gptel-backend (gptel-make-deepseek "DeepSeek"
                       :stream t
                       :request-params '(:thinking (:type "disabled"))
-                      :key (lambda () (getenv "DEEPSEEK_API_KEY"))))
+                      :key (lambda () (+my/secret-tool-lookup "service" "deepseek" "key" "api"))))
 (setq gptel-system-prompt (with-temp-buffer
         (insert-file-contents (expand-file-name "caveman_prompt" doom-private-dir))
         (buffer-string)))
+
+;; Quick global chord: gptel's control panel (model/backend/tools, and
+;; MCP connect/disconnect via M+/M-) from anywhere, any mode/state.
+(map! "C-c g" #'gptel-menu)
+
+;; Direct MCP actions, alongside Doom's existing "o l" (llm) leader prefix.
+(map! :leader
+      :desc "Connect MCP tools"    "o l c" #'gptel-mcp-connect
+      :desc "Disconnect MCP tools" "o l C" #'gptel-mcp-disconnect
+      :desc "gptel tools menu"     "o l t" #'gptel-tools)
 #+END_SRC
